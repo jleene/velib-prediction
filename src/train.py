@@ -23,6 +23,8 @@ from src.evaluate import score
 from src.features import FEATURES, build_dataset
 
 RESULTS = config.ROOT / "docs" / "results"
+PREDICTIONS = config.DATA_DIR / "predictions"  # large, kept out of git
+PRED_COLS = ["station_id", "date", "hour", "y", "y_hat", "fr_now", "clim_target", "has_bike", "p_bike"]
 
 PARAMS = {
     "learning_rate": 0.1,
@@ -106,23 +108,21 @@ def main():
     args = ap.parse_args()
 
     con = load_hourly()
-    rows, importances, by_hour = [], {}, []
+    rows, importances = [], {}
+    PREDICTIONS.mkdir(parents=True, exist_ok=True)
     for H in args.horizons:
         val_s, test_s, rounds, imp, test = run_horizon(con, H)
         for split, scores in [("validation", val_s), ("test", test_s)]:
             for model, s in scores.items():
                 rows.append({"split": split, "horizon_h": H, "model": model, **s})
         importances[f"{H}h"] = imp
-        by_hour.append(test.assign(err=(test.y - test.y_hat).abs(),
-                                   err_pers=(test.y - test.fr_now).abs())
-                       .groupby("hour")[["err", "err_pers"]].mean().assign(horizon_h=H))
+        test[PRED_COLS].to_parquet(PREDICTIONS / f"test_{H}h.parquet", index=False)
         print(f"H={H}h trees={rounds} test MAE lightgbm={test_s['lightgbm']['mae']:.4f}", flush=True)
 
     res = pd.DataFrame(rows)
     RESULTS.mkdir(parents=True, exist_ok=True)
     res.to_csv(RESULTS / "lightgbm_scores.csv", index=False)
     pd.DataFrame(importances).to_csv(RESULTS / "lightgbm_importance.csv")
-    pd.concat(by_hour).to_csv(RESULTS / "lightgbm_mae_by_hour.csv")
     plot_mae(res[res.split == "test"], RESULTS / "mae_vs_horizon.png")
     print(json.dumps({"saved_to": str(RESULTS)}))
 
