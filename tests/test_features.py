@@ -57,3 +57,16 @@ def test_after_curfew_window(con):
     df = build_dataset(con, 1, "2021-01-19", "2021-01-19")  # curfew from 18:00
     flags = df.set_index("hour").after_curfew
     assert flags[17] == 0 and flags[18] == 1 and flags[5] == 1 and flags[6] == 0
+
+
+def test_weather_joined_at_issue_and_target_hours(con):
+    from src.features import WEATHER_FEATURES
+    hours = pd.date_range("2021-01-09", "2021-01-19 23:00", freq="h")
+    weather = pd.DataFrame({"date": hours.normalize(), "hour": hours.hour,
+                            "temp_c": hours.hour.astype(float), "rain_mm": 1.0,
+                            "wind_kmh": 10.0, "cloud_pct": 50.0})
+    df = build_dataset(con, 3, "2021-01-19", "2021-01-19", weather=weather)
+    row = df[df.hour == 12].iloc[0]
+    assert row.temp_target == 12 and row.temp_now == 9
+    assert row.rain_last3h == 3
+    assert df[WEATHER_FEATURES].notna().all().all()
