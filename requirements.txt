@@ -102,3 +102,5 @@ webencodings==0.6.1
 websocket-client==1.9.2
 pytest==9.2.0
 tabulate==0.10.0
+lightgbm==4.7.0
+scipy==1.18.1
