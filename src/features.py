@@ -9,7 +9,7 @@ so every feature must be known at t0:
 - calendar of the target: hour, weekday, holidays, lockdown, curfew;
 - weather (optional): rain now and over the last 3 hours at t0, and the weather at
   the target hour. Target-hour weather uses observed values as a stand-in for a
-  forecast, so it is slightly optimistic at long horizons (see docs/results).
+  forecast, so it is slightly optimistic at long horizons (see results/).
 
 Requires tables `h` (src.data.load_hourly) and `clim` (src.baselines.fit_climatology).
 """

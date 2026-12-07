@@ -7,6 +7,10 @@ once on the test set (2021-03-01 → 04-09).
 
 ![MAE vs horizon](mae_vs_horizon.png)
 
+The tables below are for the model **without** weather features
+(`python -m src.train --no-weather`); the chart is for the default run, with weather.
+The difference is small, see [weather.md](weather.md).
+
 ## Test MAE on fill rate
 
 |   horizon_h |   lightgbm |   persistence |   climatology | gain vs best   |
