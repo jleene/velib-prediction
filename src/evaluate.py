@@ -1,4 +1,4 @@
-"""Metrics shared by baselines and models, aligned with pdv-bot's protocol.
+"""Metrics shared by baselines and models.
 
 Every forecast is scored on two things:
 - the fill rate (regression): MAE;

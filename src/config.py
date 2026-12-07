@@ -5,7 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 # Data lives outside git. Point VELIB_DATA_DIR at the folder holding
-# hourly_history.parquet (and later the VM exports); defaults to <repo>/data.
+# hourly_history.parquet; defaults to <repo>/data.
 DATA_DIR = Path(os.environ.get("VELIB_DATA_DIR", ROOT / "data"))
 HOURLY_HISTORY = DATA_DIR / "hourly_history.parquet"
 

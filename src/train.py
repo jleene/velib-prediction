@@ -24,7 +24,7 @@ from src.evaluate import score
 from src.features import FEATURES, WEATHER_FEATURES, build_dataset
 from src.weather import load_weather
 
-RESULTS = config.ROOT / "docs" / "results"
+RESULTS = config.ROOT / "results"
 PREDICTIONS = config.DATA_DIR / "predictions"  # large, kept out of git
 PRED_COLS = ["station_id", "date", "hour", "y", "y_hat", "fr_now", "clim_target", "has_bike", "p_bike"]
 
