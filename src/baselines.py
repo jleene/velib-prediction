@@ -6,9 +6,6 @@ At issue time t0 we forecast the fill rate at t = t0 + H. Baselines:
 - last_week:    the value at t - 168 h;
 - climatology:  mean per (station, weekday, hour), fitted before the evaluated period.
 
-For "at least one bike", each baseline gives a probability: 0/1 for the copy
-baselines, the historical frequency for climatology.
-
 Usage:  python -m src.baselines            # validation and test tables
 """
 import pandas as pd
@@ -43,11 +40,11 @@ def forecasts(con, horizon, start, end):
             continue
         how = "JOIN" if name == "persistence" else "LEFT JOIN"
         joins.append(f"{how} h {name} ON {name}.station_id = y.station_id AND {name}.t = y.t - {k}")
-        cols += [f"{name}.fill_rate AS {name}", f"{name}.has_bike AS p_{name}"]
+        cols += [f"{name}.fill_rate AS {name}"]
     return con.execute(f"""
-        SELECT y.station_id, y.date, y.hour, y.fill_rate AS y, y.has_bike,
+        SELECT y.station_id, y.date, y.hour, y.fill_rate AS y,
                {", ".join(cols)},
-               c.fill_rate AS climatology, c.has_bike AS p_climatology
+               c.fill_rate AS climatology
         FROM h y
         {" ".join(joins)}
         JOIN clim c ON c.station_id = y.station_id AND c.dow = y.dow AND c.hour = y.hour
@@ -65,7 +62,7 @@ def evaluate_baselines(con, start, end, fit_end, horizons=config.HORIZONS):
                 continue
             d = df.dropna(subset=[name])
             rows.append({"horizon_h": H, "baseline": name,
-                         **score(d, y_hat=name, p=f"p_{name}")})
+                         **score(d, y_hat=name)})
     return pd.DataFrame(rows)
 
 

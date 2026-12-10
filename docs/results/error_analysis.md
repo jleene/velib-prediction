@@ -1,6 +1,6 @@
 # Error analysis
 
-Generated with `python -m src.analysis --ablation` from the test predictions saved by
+Produced by `python -m src.analysis --ablation` from the test predictions saved by
 `python -m src.train`.
 
 ## Takeaway
@@ -42,8 +42,7 @@ Worst stations at +3 h:
 One outlier stands out: *Quai Jules Guesde - Saint-Simon* barely moved during training
 (volatility 0.001, probably out of service) and then came back. The model, trusting the
 station's history, is 4× worse than persistence there. Out-of-service periods should
-be detected and excluded (the collector records `is_installed` and `is_renting`, which
-will allow that on the 2026 data).
+be detected and excluded (the VM data now has an `in_service` flag for that).
 
 ## By how full the station really was
 
@@ -71,9 +70,11 @@ Train subsampled to 30 % for speed. Positive = the model gets worse without the 
 - At +1 h, the recent state is the only group that really matters (+5 %).
 - At +6 h and +24 h, climatology matters most (+4 to +6 %).
 - **Warning sign:** at +6 h, removing the recent state or the calendar features
-  *improves* validation MAE. Together with the very early stopping of the long-horizon
-  models (~50 trees beyond +6 h), this suggests the long-horizon models are unstable. One
-  likely cause: the validation fortnight is a school holiday with an 18:00 curfew,
-  unlike most of training. These ablation runs also predate the `deterministic=True`
-  setting now in `train.py`, so part of the differences is run-to-run noise.
-  Next: a rolling validation over several periods instead of one fortnight.
+  *improves* validation MAE. Together with the very early stopping of the main LightGBM
+  run (~50 trees beyond +6 h), this suggests the long-horizon models are unstable. Two
+  likely causes: the validation fortnight is a school holiday with an 18:00 curfew,
+  unlike most of training, and LightGBM runs were not fully deterministic at the time
+  (the +3 h model stopped at 1,161 trees in the main run and 310 here, for nearly the
+  same MAE). Training has used a fixed seed and `deterministic=True` since then.
+  Next: a lower learning rate and a rolling validation over several periods instead of
+  one fortnight.

@@ -7,7 +7,7 @@ parquet file per day. Runs on a Google Cloud VM (e2-micro).
 |---|---|
 | `collect.py` | every 5 min: fetches `station_status.json`, appends rows to the SQLite buffer `buffer.db` |
 | `export.py` | nightly: writes `data/YYYY-MM-DD.parquet` for completed days (Paris time), empties the buffer, keeps a dated copy of `station_information.json` in `info/` |
-| `extract.py`, `filter_stations.py` | helpers for the 2020-21 history (`hourly_history.parquet`) |
+| `filter_stations.py` | keeps the rows of the 2020-21 history (`hourly_history.parquet`) whose station still exists |
 
 ## Parquet columns
 

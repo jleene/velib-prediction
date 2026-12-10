@@ -1,9 +1,9 @@
-"""One LightGBM pair per horizon: a regressor for the fill rate and a classifier
-for "at least one bike". Compared with the baselines on the same rows.
+"""One LightGBM regressor per horizon, predicting the fill rate. Compared with the
+baselines on the same rows.
 
 Protocol, per horizon:
-1. climatology fitted on train; models trained on train, early-stopped on validation;
-2. climatology refitted on train + validation; models retrained on train + validation
+1. climatology fitted on train; model trained on train, early-stopped on validation;
+2. climatology refitted on train + validation; model retrained on train + validation
    with the number of trees found in step 1; scored once on test.
 
 Usage:  python -m src.train                  # all horizons, with weather
@@ -24,9 +24,9 @@ from src.evaluate import score
 from src.features import FEATURES, WEATHER_FEATURES, build_dataset
 from src.weather import load_weather
 
-RESULTS = config.ROOT / "results"
+RESULTS = config.ROOT / "docs" / "results"
 PREDICTIONS = config.DATA_DIR / "predictions"  # large, kept out of git
-PRED_COLS = ["station_id", "date", "hour", "y", "y_hat", "fr_now", "clim_target", "has_bike", "p_bike"]
+PRED_COLS = ["station_id", "date", "hour", "y", "y_hat", "fr_now", "clim_target"]
 
 PARAMS = {
     "learning_rate": 0.1,
@@ -41,19 +41,16 @@ PARAMS = {
     "deterministic": True,  # same data + seed -> same trees, so runs are comparable
     "force_row_wise": True,
 }
-TASKS = {
-    "fill": {"target": "y", "objective": "regression_l1", "metric": "l1"},
-    "bike": {"target": "has_bike", "objective": "binary", "metric": "binary_logloss"},
-}
+OBJECTIVE = {"objective": "regression_l1", "metric": "l1"}
 
 
-def fit(train, task, feats, valid=None, rounds=None):
-    spec = TASKS[task]
-    params = {**PARAMS, "objective": spec["objective"], "metric": spec["metric"]}
-    dtrain = lgb.Dataset(train[feats], train[spec["target"]], free_raw_data=True)
+def fit(train, feats, valid=None, rounds=None):
+    """Train on `train`; with `valid`, stop early, otherwise use exactly `rounds` trees."""
+    params = {**PARAMS, **OBJECTIVE}
+    dtrain = lgb.Dataset(train[feats], train["y"], free_raw_data=True)
     if valid is None:
         return lgb.train(params, dtrain, num_boost_round=rounds)
-    dvalid = lgb.Dataset(valid[feats], valid[spec["target"]], reference=dtrain)
+    dvalid = lgb.Dataset(valid[feats], valid["y"], reference=dtrain)
     return lgb.train(params, dtrain, num_boost_round=2000, valid_sets=[dvalid],
                      callbacks=[lgb.early_stopping(50, verbose=False)])
 
@@ -61,8 +58,8 @@ def fit(train, task, feats, valid=None, rounds=None):
 def baseline_scores(df):
     """Persistence and climatology scored on exactly the model's rows."""
     return {
-        "persistence": score(df, y_hat="fr_now", p="bike_now"),
-        "climatology": score(df, y_hat="clim_target", p="clim_bike_target"),
+        "persistence": score(df, y_hat="fr_now"),
+        "climatology": score(df, y_hat="clim_target"),
     }
 
 
@@ -71,23 +68,21 @@ def run_horizon(con, H, weather=None):
     fit_climatology(con, config.TRAIN_END)
     train = build_dataset(con, H, config.PERIOD_START, config.TRAIN_END, weather)
     valid = build_dataset(con, H, config.VAL_START, config.VAL_END, weather)
-    models = {task: fit(train, task, feats, valid) for task in TASKS}
-    rounds = {task: m.best_iteration for task, m in models.items()}
-    valid = valid.assign(y_hat=models["fill"].predict(valid[feats]),
-                         p_bike=models["bike"].predict(valid[feats]))
+    model = fit(train, feats, valid)
+    rounds = model.best_iteration
+    valid = valid.assign(y_hat=model.predict(valid[feats]))
     val_scores = {"lightgbm": score(valid), **baseline_scores(valid)}
     del train
 
     fit_climatology(con, config.VAL_END)
     full = build_dataset(con, H, config.PERIOD_START, config.VAL_END, weather)
     test = build_dataset(con, H, config.TEST_START, config.TEST_END, weather)
-    models = {task: fit(full, task, feats, rounds=rounds[task]) for task in TASKS}
+    model = fit(full, feats, rounds=rounds)
     del full
-    test = test.assign(y_hat=models["fill"].predict(test[feats]),
-                       p_bike=models["bike"].predict(test[feats]))
+    test = test.assign(y_hat=model.predict(test[feats]))
     test_scores = {"lightgbm": score(test), **baseline_scores(test)}
 
-    importance = pd.Series(models["fill"].feature_importance("gain"), index=feats)
+    importance = pd.Series(model.feature_importance("gain"), index=feats)
     return val_scores, test_scores, rounds, importance / importance.sum(), test
 
 

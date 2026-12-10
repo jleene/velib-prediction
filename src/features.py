@@ -9,7 +9,7 @@ so every feature must be known at t0:
 - calendar of the target: hour, weekday, holidays, lockdown, curfew;
 - weather (optional): rain now and over the last 3 hours at t0, and the weather at
   the target hour. Target-hour weather uses observed values as a stand-in for a
-  forecast, so it is slightly optimistic at long horizons (see results/).
+  forecast, so it is slightly optimistic at long horizons (see docs/results).
 
 Requires tables `h` (src.data.load_hourly) and `clim` (src.baselines.fit_climatology).
 """
@@ -39,7 +39,7 @@ def _weather_table(weather):
 
 
 def build_dataset(con, horizon, start, end, weather=None):
-    """Features and targets (`y` fill rate, `has_bike`) for targets dated in [start, end].
+    """Features and target (`y`, the fill rate) for targets dated in [start, end].
 
     With `weather` (src.weather.load_weather()), WEATHER_FEATURES are added.
     """
@@ -58,7 +58,7 @@ def build_dataset(con, horizon, start, end, weather=None):
     day_before = "d.fill_rate" if H <= 24 else "NULL"
     df = con.execute(f"""
         SELECT y.station_id, y.date, y.hour, y.dow,
-               y.fill_rate AS y, y.has_bike,
+               y.fill_rate AS y,
                x.fill_rate AS fr_now,
                x1.fill_rate AS fr_lag1, x2.fill_rate AS fr_lag2, x3.fill_rate AS fr_lag3,
                x.fill_rate - x1.fill_rate AS delta1,

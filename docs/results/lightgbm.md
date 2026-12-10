@@ -1,15 +1,11 @@
 # LightGBM vs baselines (2020-21)
 
-Generated with `python -m src.train`. One regressor (L1 objective) and one binary
-classifier per horizon. Trained on 2020-11-26 → 2021-02-14, early-stopped on
+Produced by `python -m src.train`. One regressor (L1 objective)
+per horizon. Trained on 2020-11-26 → 2021-02-14, early-stopped on
 2021-02-15 → 02-28, then retrained on both with the same number of trees and scored
 once on the test set (2021-03-01 → 04-09).
 
 ![MAE vs horizon](mae_vs_horizon.png)
-
-The tables below are for the model **without** weather features
-(`python -m src.train --no-weather`); the chart is for the default run, with weather.
-The difference is small, see [weather.md](weather.md).
 
 ## Test MAE on fill rate
 
@@ -20,16 +16,6 @@ The difference is small, see [weather.md](weather.md).
 |           6 |     0.0964 |        0.1477 |        0.1468 | 34.3 %         |
 |          12 |     0.1179 |        0.2053 |        0.1468 | 19.7 %         |
 |          24 |     0.1292 |        0.1505 |        0.1467 | 12.0 %         |
-
-## Test Brier score, "at least one bike"
-
-|   horizon_h |   lightgbm |   persistence |   climatology |
-|------------:|-----------:|--------------:|--------------:|
-|           1 |     0.0118 |        0.0125 |        0.0201 |
-|           3 |     0.0132 |        0.0175 |        0.0201 |
-|           6 |     0.014  |        0.0212 |        0.0201 |
-|          12 |     0.0149 |        0.0247 |        0.02   |
-|          24 |     0.0154 |        0.0232 |        0.02   |
 
 ## Top features (share of total gain, fill-rate model)
 
@@ -53,8 +39,7 @@ The difference is small, see [weather.md](weather.md).
 
 ## Caveats
 
-- Beyond +6 h the regressor early-stops after ~60 trees, and the classifier after ~12
-  at every horizon. The validation fortnight (Feb 15-28) is a school holiday, so it
+- Beyond +6 h the regressor early-stops after ~60 trees. The validation fortnight (Feb 15-28) is a school holiday, so it
   doesn't look like the rest of the training period. Worth revisiting with a
   rolling validation once there's more data.
 - The test period includes the third lockdown (from March 20) and the 19:00 curfew,

@@ -4,9 +4,12 @@ __pycache__/
 .ipynb_checkpoints/
 .DS_Store
 
-# données
+# data (kept out of git)
 data/
 *.db
 *.parquet
 *.csv
 *.json
+
+# the app needs its config files
+!app/*.json

@@ -1,43 +1,43 @@
-# Vélib availability forecast
+# Vélib forecast
 
-Predicting how full a Paris Vélib station will be in 1 to 24 hours, with LightGBM.
-Work in progress.
-
-![MAE vs horizon](results/mae_vs_horizon.png)
-
-## Results
-
-Average error on the share of docks holding a bike (lower is better), on March-April 2021.
-
-| Horizon | LightGBM | Same as now | Usual value |
-|---|---|---|---|
-| 1 h | **0.043** | 0.047 | 0.147 |
-| 3 h | **0.073** | 0.096 | 0.147 |
-| 6 h | **0.096** | 0.148 | 0.147 |
-| 12 h | **0.118** | 0.205 | 0.147 |
-| 24 h | **0.129** | 0.151 | 0.147 |
-
-"Usual value" is the station's average for that weekday and hour.
-For a 30-dock station, the model is off by about 1 bike at +1 h and 4 at +24 h.
+Predicts how full each Paris Vélib station will be, from 1 to 24 hours ahead.
 
 ## How it works
 
-- Hourly station data from November 2020 to April 2021.
-- Split by date: train, then validation (late February), then test.
-- Inputs: recent state of the station, its usual profile, calendar and weather.
-- One model per horizon.
+1. **Data**: one row per station and hour, over the 2020-21 winter (1,389 stations).
+   A small VM also records the live feed every 5 minutes since November 2026.
+2. **Model**: one LightGBM model per horizon (+1, +3, +6, +12, +24 h). It looks at the
+   station now, its recent past, what it usually looks like at the target hour, the
+   calendar and the weather.
+3. **Test**: trained up to February 2021, scored on March-April 2021, which it never saw.
 
-More details in [`results`](results/).
+## Is it good?
 
-## Limitations
+Yes: it beats both simple methods below at every horizon. The error below is how far the
+forecast is from reality, on average, as a share of the station's docks.
 
-- Only one winter, during Covid restrictions.
-- The usual profile used in training includes the values being predicted.
-- Only one short validation period.
+![Forecast error by horizon](docs/results/readme_error.png)
 
-## Repository
+- **Same as now**: assumes nothing changes. Hard to beat at +1 h, no better than the usual profile from +6 h.
+- **Usual for that hour**: the station's average for that weekday and hour, before the test.
 
-- `src/`: features, baselines, training and error analysis
-- `tests/`: tests
-- `collector/`: collects live data every 5 minutes, to retrain on recent data
-- `notebooks/`: first explorations
+## Limits
+
+- Only one winter of history, under Covid rules (curfew, then a lockdown during the test).
+- Trucks that refill stations can't be predicted from these inputs.
+- The app and its API use a simpler model trained on the live data, not LightGBM yet.
+
+## Run it
+
+```bash
+pip install -r requirements.txt
+export VELIB_DATA_DIR=/path/to/data   # the data is not in the repo
+python -m src.train                   # trains and scores LightGBM (~20 min)
+python -m src.readme_charts           # redraws the chart above
+```
+
+Data: Vélib open data ([2020-21 archive](https://github.com/lovasoa/historique-velib-opendata)),
+[Open-Meteo](https://open-meteo.com/) for the weather.
+
+More: [results](docs/results/lightgbm.md), [mobile app](app/README.md),
+[roadmap](docs/PLAN.md), [data collector](collector/).
